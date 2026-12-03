@@ -2,7 +2,7 @@ import { Usage } from '../../models/index.js';
 import { activateEligibleSubscriptions } from '../../services/subscription.service.js';
 import { sendSubscriptionExpiryReminders } from '../subscription/subscription-reminder.cron.js';
 import { runAutoCloseJob } from '../../services/support.service.js';
-import type { CronJobDefinition } from './types.js';
+import type { CronJobDefinition } from '@cronzivo/contract';
 
 /**
  * Code-owned job registry — the only source of job identity and defaults.

@@ -1,7 +1,7 @@
 {
   "name": "scanflow_api",
   "version": "1.0.0",
-  "description": "ScanFlow — barcode scanner backend API (secure-by-default Express + Mongoose)",
+  "description": "ScanFlow \u2014 barcode scanner backend API (secure-by-default Express + Mongoose)",
   "type": "module",
   "main": "dist/index.js",
   "private": true,
@@ -37,6 +37,10 @@
     "seed:faqs": "tsx src/scripts/seed-support-faqs.ts"
   },
   "dependencies": {
+    "@cronzivo/contract": "file:./vendor/cronzivo-packs/cronzivo-contract-1.0.0.tgz",
+    "@cronzivo/core": "file:./vendor/cronzivo-packs/cronzivo-core-1.0.0.tgz",
+    "@cronzivo/express": "file:./vendor/cronzivo-packs/cronzivo-express-1.0.0.tgz",
+    "@cronzivo/store-mongo": "file:./vendor/cronzivo-packs/cronzivo-store-mongo-1.0.0.tgz",
     "bcryptjs": "^3.0.3",
     "bullmq": "^6.3.8",
     "compression": "^1.8.1",

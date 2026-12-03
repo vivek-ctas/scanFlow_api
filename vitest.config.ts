@@ -8,6 +8,7 @@ export default defineConfig({
     env: {
       NODE_ENV: 'test',
       REDIS_URL: 'redis://localhost:6379/15',
+      CRONZIVO_ENABLED: 'true',
       CRONZIVO_API_KEY:
         'test-global-key-0123456789abcdef0123456789abcdef',
       CRONZIVO_API_KEY_SECONDARY:

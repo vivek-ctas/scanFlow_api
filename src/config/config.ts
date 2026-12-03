@@ -204,6 +204,9 @@ const envVarsSchema = Joi.object()
     RAZORPAY_WEBHOOK_SECRET: Joi.string()
       .allow('')
       .description('Razorpay webhook signing secret'),
+    CRONZIVO_ENABLED: Joi.boolean()
+      .default(false)
+      .description('enable CronZivo management endpoints and scheduler'),
     CRONZIVO_API_KEY: Joi.string()
       .allow('')
       .default('')
@@ -442,6 +445,7 @@ export const config = {
     webhookSecret: envVars.RAZORPAY_WEBHOOK_SECRET,
   },
   cronzivo: {
+    enabled: envVars.CRONZIVO_ENABLED,
     apiKey: cronzivoKey,
     apiKeySecondary: cronzivoKeySecondary,
     productCode: envVars.CRONZIVO_PRODUCT_CODE,
