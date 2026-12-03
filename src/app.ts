@@ -15,7 +15,7 @@ import { mongoSanitize } from './middlewares/mongoSanitize.js';
 import { auth } from './middlewares/auth.js';
 import { requestContext } from './middlewares/request-context.js';
 import { apiRouter, PUBLIC_PATHS } from './routes/index.js';
-import { cronManagementRouter } from './cron/management/routes.js';
+import { cronManagementRouter } from './cron/cronzivo.js';
 import {
   errorConverter,
   errorHandler as errorHandlerMiddleware,

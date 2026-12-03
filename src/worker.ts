@@ -13,7 +13,7 @@ import { startNotificationWorker } from './queues/notification.queue.js';
 import { reconcileScanUsage } from './services/quota.service.js';
 import { normalizeAllQueuePriorities } from './services/subscription.service.js';
 import { getRedis, isRedisConfigured } from './queues/redis.js';
-import { cronManager } from './cron/management/manager.js';
+import { cronManager } from './cron/cronzivo.js';
 
 let worker: Awaited<ReturnType<typeof startWebhookWorker>> | null = null;
 let supportWorker: Awaited<ReturnType<typeof startSupportWorker>> | null = null;

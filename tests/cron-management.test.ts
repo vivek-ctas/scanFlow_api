@@ -7,8 +7,8 @@ import config from '../src/config/config.js';
 import {
   deriveManagementKey,
   verifyManagementToken,
-} from '../src/cron/management/token.js';
-import { cronManager } from '../src/cron/management/manager.js';
+  cronManager,
+} from '../src/cron/cronzivo.js';
 
 const cronCol = (name: string) => mongoose.connection.db!.collection(name);
 
