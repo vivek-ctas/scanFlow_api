@@ -37,12 +37,10 @@
     "seed:faqs": "tsx src/scripts/seed-support-faqs.ts"
   },
   "dependencies": {
-    "@cronzivo/contract": "file:vendor/cronzivo-packs/cronzivo-contract-1.0.0.tgz",
-    "@cronzivo/core": "file:vendor/cronzivo-packs/cronzivo-core-1.0.0.tgz",
-    "@cronzivo/express": "file:vendor/cronzivo-packs/cronzivo-express-1.0.0.tgz",
-    "@cronzivo/nest": "file:vendor/cronzivo-packs/cronzivo-nest-1.0.0.tgz",
-    "@cronzivo/next": "file:vendor/cronzivo-packs/cronzivo-next-1.0.0.tgz",
-    "@cronzivo/store-mongo": "file:vendor/cronzivo-packs/cronzivo-store-mongo-1.0.0.tgz",
+    "@cronzivo/contract": "^1.0.0",
+    "@cronzivo/core": "^1.0.0",
+    "@cronzivo/express": "^1.0.0",
+    "@cronzivo/store-mongo": "^1.0.0",
     "bcryptjs": "^3.0.3",
     "bullmq": "^6.3.8",
     "compression": "^1.8.1",

@@ -30,7 +30,7 @@ import {
 import {
   REMINDER_WINDOW_DAYS,
   sendSubscriptionExpiryReminders,
-} from '../src/cron/subscription/index.js';
+} from '../src/cron/subscription/subscription-reminder.cron.js';
 import {
   emailDeliveryLog,
   resetEmailDeliveryLog,

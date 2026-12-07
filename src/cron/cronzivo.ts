@@ -56,7 +56,9 @@ export const JOB_REGISTRY: readonly CronJobDefinition[] = [
     concurrentSafe: false,
     capabilities: { start: true, stop: true, run: true, update_schedule: true },
     handler: async () => {
-      const result = await Usage.deleteMany({ purge_after: { $lte: new Date() } });
+      const result = await Usage.deleteMany({
+        purge_after: { $lte: new Date() },
+      });
       return `purged ${result.deletedCount ?? 0} usage row(s)`;
     },
   },
