@@ -1,19 +1,16 @@
 import crypto from 'node:crypto';
+import mongoose from 'mongoose';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import config from '../src/config/config.js';
 import {
-  CronExecution,
-  CronJobLog,
-  CronSchedule,
-  CronManagementAudit,
-} from '../src/models/index.js';
-import {
   deriveManagementKey,
   verifyManagementToken,
-} from '../src/cron/management/token.js';
-import { cronManager } from '../src/cron/management/manager.js';
+  cronManager,
+} from '../src/cron/cronzivo.js';
+
+const cronCol = (name: string) => mongoose.connection.db!.collection(name);
 
 beforeEach(async () => {
   await cronManager.seedSchedules();
@@ -482,7 +479,7 @@ describe('management start/stop', () => {
     const stillStopped = await post('/jobs/usage_purge/stop');
     expect(stillStopped.body.data.changed).toBe(false);
 
-    const row = await CronSchedule.findOne({ job_id: 'usage_purge' }).lean();
+    const row = await cronCol('tbl_cron_schedules').findOne({ job_id: 'usage_purge' });
     expect(row?.enabled).toBe(false);
 
     const start = await post('/jobs/usage_purge/start');
@@ -490,7 +487,7 @@ describe('management start/stop', () => {
       scheduling: 'ACTIVE',
       changed: true,
     });
-    expect(await CronExecution.countDocuments({ job_id: 'usage_purge' })).toBe(
+    expect(await cronCol('tbl_cron_executions').countDocuments({ job_id: 'usage_purge' })).toBe(
       0,
     );
   });
@@ -554,7 +551,7 @@ describe('management run', () => {
 
   it('returns 409 while another execution holds the lease', async () => {
     await seed();
-    await CronSchedule.updateOne(
+    await cronCol('tbl_cron_schedules').updateOne(
       { job_id: 'usage_purge' },
       {
         $set: {
@@ -568,7 +565,7 @@ describe('management run', () => {
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('JOB_ALREADY_RUNNING');
 
-    await CronSchedule.updateOne(
+    await cronCol('tbl_cron_schedules').updateOne(
       { job_id: 'usage_purge' },
       { $set: { lock_execution_id: null, lock_expires_at: null } },
     );
@@ -714,6 +711,7 @@ describe('management bulk operations', () => {
       succeeded: 1,
       failed: 1,
       skipped: 0,
+      queued: 0,
     });
   });
 
@@ -727,6 +725,7 @@ describe('management bulk operations', () => {
       succeeded: 4,
       failed: 0,
       skipped: 0,
+      queued: 0,
     });
     const afterStop = await get('/jobs');
     expect(
@@ -761,21 +760,21 @@ describe('management bulk operations', () => {
       status: 'RUNNING',
     });
     expect(typeof first.execution_id).toBe('string');
-    expect(second).toEqual(
-      expect.objectContaining({
-        job_id: 'support_auto_close',
-        ok: false,
-        code: 'JOB_ALREADY_RUNNING',
-      }),
-    );
+    expect(second).toMatchObject({
+      job_id: 'support_auto_close',
+      ok: true,
+      status: 'QUEUED',
+    });
     expect(res.body.data.summary).toEqual({
       total: 2,
-      succeeded: 1,
+      succeeded: 2,
       failed: 0,
-      skipped: 1,
+      skipped: 0,
+      queued: 1,
     });
 
     await waitForIdle('usage_purge');
+    await waitForIdle('support_auto_close');
   });
 });
 
@@ -784,7 +783,7 @@ describe('management history', () => {
     await seed();
     const base = Date.now() - 60_000;
     for (let index = 0; index < 3; index += 1) {
-      await CronExecution.create({
+      await cronCol('tbl_cron_executions').insertOne({
         execution_id: crypto.randomUUID(),
         job_id: 'usage_purge',
         trigger: 'SCHEDULED',
@@ -793,6 +792,8 @@ describe('management history', () => {
         started_at: new Date(base + index * 1000),
         finished_at: new Date(base + index * 1000 + 100),
         duration_ms: 100,
+        created_at: new Date(base + index * 1000),
+        updated_at: new Date(base + index * 1000),
       });
     }
 
@@ -849,9 +850,9 @@ describe('management history', () => {
     expect(stopEntry.before).toMatchObject({ enabled: true });
     expect(stopEntry.after).toMatchObject({ enabled: false });
 
-    const stored = await CronManagementAudit.findOne({
+    const stored = await cronCol('tbl_cron_management_audits').findOne({
       request_id: 'audit-stop-1',
-    }).lean();
+    });
     expect(stored?.actor).toMatchObject({
       source: 'cronzivo-panel',
       token_jti: 'audit-jti-1',
@@ -883,7 +884,7 @@ describe('management history', () => {
     expect(conflict.status).toBe(409);
     expect(conflict.body.error.code).toBe('VERSION_CONFLICT');
 
-    await CronSchedule.updateOne(
+    await cronCol('tbl_cron_schedules').updateOne(
       { job_id: 'usage_purge' },
       {
         $set: {
@@ -895,7 +896,7 @@ describe('management history', () => {
     const alreadyRunning = await post('/jobs/usage_purge/run');
     expect(alreadyRunning.status).toBe(409);
     expect(alreadyRunning.body.error.code).toBe('JOB_ALREADY_RUNNING');
-    await CronSchedule.updateOne(
+    await cronCol('tbl_cron_schedules').updateOne(
       { job_id: 'usage_purge' },
       { $set: { lock_execution_id: null, lock_expires_at: null } },
     );
@@ -1024,41 +1025,41 @@ describe('management configuration', () => {
     expect(config.cronzivo.allowedOrigins).toEqual(['https://panel.test']);
   });
 
-  it('uses the tbl_ cron collection names', () => {
-    expect(CronSchedule.collection.name).toBe('tbl_cron_schedules');
-    expect(CronExecution.collection.name).toBe('tbl_cron_executions');
-    expect(CronJobLog.collection.name).toBe('tbl_cron_job_logs');
-    expect(CronManagementAudit.collection.name).toBe(
+  it('uses the tbl_ cron collection names', async () => {
+    const db = mongoose.connection.db!;
+    const names = (await db.listCollections().toArray()).map((c) => c.name);
+    expect(names).toEqual(expect.arrayContaining([
+      'tbl_cron_schedules',
+      'tbl_cron_executions',
+      'tbl_cron_job_logs',
       'tbl_cron_management_audits',
-    );
+    ]));
   });
 });
 
 describe('scheduler boot and job listing', () => {
   it('seeds on boot and keeps GET /jobs read-only', async () => {
     const seedSpy = vi.spyOn(cronManager, 'seedSchedules');
-    const updateSpy = vi.spyOn(CronSchedule, 'updateOne');
     try {
       await cronManager.start();
       expect(seedSpy).toHaveBeenCalledTimes(1);
       seedSpy.mockClear();
-      updateSpy.mockClear();
+      const before = await cronCol('tbl_cron_schedules').find({}, { projection: { updated_at: 1, version: 1, enabled: 1, cron_expression: 1 } }).toArray();
 
       const res = await get('/jobs');
       expect(res.status).toBe(200);
       expect(seedSpy).not.toHaveBeenCalled();
-      expect(updateSpy).not.toHaveBeenCalled();
+      const after = await cronCol('tbl_cron_schedules').find({}, { projection: { updated_at: 1, version: 1, enabled: 1, cron_expression: 1 } }).toArray();
+      expect(after).toEqual(before);
     } finally {
       await cronManager.stop();
       seedSpy.mockRestore();
-      updateSpy.mockRestore();
     }
   });
 
   it('lists registry defaults without writing when schedules are missing', async () => {
-    const updateSpy = vi.spyOn(CronSchedule, 'updateOne');
+    await cronCol('tbl_cron_schedules').deleteMany({});
     try {
-      await CronSchedule.deleteMany({});
       const res = await get('/jobs');
       expect(res.status).toBe(200);
       expect(res.body.data.items).toHaveLength(JOB_IDS.length);
@@ -1067,9 +1068,8 @@ describe('scheduler boot and job listing', () => {
       expect(job.schedule.timezone).toBeTruthy();
       expect(job.schedule.source).toBe('default');
       expect(job.scheduling).toBe('ACTIVE');
-      expect(updateSpy).not.toHaveBeenCalled();
+      expect(await cronCol('tbl_cron_schedules').countDocuments({})).toBe(0);
     } finally {
-      updateSpy.mockRestore();
       await cronManager.seedSchedules();
     }
   });

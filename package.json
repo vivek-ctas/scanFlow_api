@@ -37,6 +37,10 @@
     "seed:faqs": "tsx src/scripts/seed-support-faqs.ts"
   },
   "dependencies": {
+    "@cronzivo/contract": "^1.0.0",
+    "@cronzivo/core": "^1.0.0",
+    "@cronzivo/express": "^1.0.0",
+    "@cronzivo/store-mongo": "^1.0.0",
     "bcryptjs": "^3.0.3",
     "bullmq": "^6.3.8",
     "compression": "^1.8.1",

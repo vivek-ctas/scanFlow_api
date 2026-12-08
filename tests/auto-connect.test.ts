@@ -6,7 +6,7 @@ import { logger } from '../src/config/logger.js';
 import {
   autoConnectProduct,
   AUTO_CONNECT_DELAYS_MS,
-} from '../src/cron/management/auto-connect.js';
+} from '../src/cron/cronzivo.js';
 
 const originalEnv = config.env;
 const originalAutoConnect = config.cronzivo.autoConnect;

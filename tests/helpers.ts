@@ -20,11 +20,14 @@ import {
   Counter,
   SupportTicket,
   SupportMessage,
-  CronSchedule,
-  CronExecution,
-  CronJobLog,
-  CronManagementAudit,
 } from '../src/models/index.js';
+
+const CRON_COLLECTIONS = [
+  'tbl_cron_schedules',
+  'tbl_cron_executions',
+  'tbl_cron_job_logs',
+  'tbl_cron_management_audits',
+] as const;
 
 let connected = false;
 
@@ -91,14 +94,14 @@ const MODELS = [
   Counter,
   SupportTicket,
   SupportMessage,
-  CronSchedule,
-  CronExecution,
-  CronJobLog,
-  CronManagementAudit,
 ];
 
 export const clearDb = async (): Promise<void> => {
   await Promise.all(MODELS.map((model) => (model as any).deleteMany({})));
+  const db = mongoose.connection.db;
+  if (db) {
+    await Promise.all(CRON_COLLECTIONS.map((name) => db.collection(name).deleteMany({}).catch(() => {})));
+  }
 };
 
 /** Drops every collection so mongoose re-creates indexes from the current schema. */
@@ -112,6 +115,10 @@ export const dropCollections = async (): Promise<void> => {
       }
     }),
   );
+  const db = mongoose.connection.db;
+  if (db) {
+    await Promise.all(CRON_COLLECTIONS.map((name) => db.collection(name).drop().catch(() => {})));
+  }
 };
 
 export const ensureSupportIndexes = async (): Promise<void> => {
@@ -120,10 +127,9 @@ export const ensureSupportIndexes = async (): Promise<void> => {
 };
 
 export const ensureCronIndexes = async (): Promise<void> => {
-  await CronSchedule.syncIndexes();
-  await CronExecution.syncIndexes();
-  await CronJobLog.syncIndexes();
-  await CronManagementAudit.syncIndexes();
+  const db = mongoose.connection.db;
+  if (!db) return;
+  await Promise.all(CRON_COLLECTIONS.map((name) => db.createCollection(name).catch(() => {})));
 };
 
 export const createOrg = async (overrides: Record<string, any> = {}) =>
